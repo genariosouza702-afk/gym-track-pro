@@ -10,16 +10,12 @@ def get_connection():
     return sqlite3.connect(DB_FILE, check_same_thread=False)
 
 def init_db():
-    """Inicializa as tabelas no SQLite e faz migração de schema se necessário."""
     conn = get_connection()
     cursor = conn.cursor()
     
-    # --- MIGRAÇÃO AUTOMÁTICA DE SCHEMA ---
-    # Se existirem tabelas antigas com erro de coluna, limpa para recriar
     cursor.execute("DROP TABLE IF EXISTS exercicios")
     cursor.execute("DROP TABLE IF EXISTS treinos_log")
     
-    # Tabela de Exercícios
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS exercicios (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -29,7 +25,6 @@ def init_db():
         )
     """)
     
-    # Tabela de Log dos Treinos (coluna corrigida para rm_1_estimado)
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS treinos_log (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,7 +40,6 @@ def init_db():
         )
     """)
     
-    # Insere a ficha real revisada
     cursor.execute("SELECT COUNT(*) FROM exercicios")
     if cursor.fetchone()[0] == 0:
         exercicios_reais = [
@@ -87,8 +81,6 @@ def init_db():
     conn.commit()
     conn.close()
 
-# --- Funções Auxiliares de Cálculo ---
-
 def calcular_1rm(carga, reps):
     if reps == 1:
         return carga
@@ -98,8 +90,6 @@ def calcular_calorias(carga, reps, rpe=8.0):
     rpe = rpe if rpe else 8.0
     calorias = ((carga * reps * 0.012) + (reps * 0.4)) * (rpe / 8.0)
     return round(calorias, 2)
-
-# --- Funções com Pandas ---
 
 def carregar_exercicios(treino_filtro=None):
     conn = get_connection()
@@ -158,3 +148,26 @@ def obter_ultimo_treino_exercicio(exercicio):
     df = pd.read_sql_query(query, conn, params=(exercicio,))
     conn.close()
     return df
+
+# --- NOVA FUNÇÃO PARA CALCULAR A SEQUÊNCIA DINÂMICA ---
+def obter_proximo_treino_recomendado():
+    """Retorna o próximo treino da sequência (A -> B -> C -> A) baseado no último registrado."""
+    conn = get_connection()
+    query = "SELECT nome_treino FROM treinos_log WHERE nome_treino IN ('Treino A', 'Treino B', 'Treino C') ORDER BY id DESC LIMIT 1"
+    cursor = conn.cursor()
+    cursor.execute(query)
+    resultado = cursor.fetchone()
+    conn.close()
+    
+    sequencia = {
+        "Treino A": "Treino B",
+        "Treino B": "Treino C",
+        "Treino C": "Treino A"
+    }
+    
+    if resultado:
+        ultimo_treino = resultado[0]
+        proximo_treino = sequencia.get(ultimo_treino, "Treino A")
+        return proximo_treino, ultimo_treino
+    
+    return "Treino A", None  # Caso seja o primeiro treino da história

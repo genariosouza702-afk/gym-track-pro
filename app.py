@@ -15,27 +15,32 @@ st.set_page_config(
 # Inicializa o banco de dados
 db.init_db()
 
-# --- LÓGICA DO TREINO DO DIA (SEGUNDA A SEXTA) ---
+# --- LÓGICA DE DANIEL: SEQUÊNCIA A -> B -> C (EXCETO FIM DE SEMANA) ---
 dias_semana_pt = {
-    0: ("Segunda-feira", "Treino A"),
-    1: ("Terça-feira", "Treino B"),
-    2: ("Quarta-feira", "Treino C"),
-    3: ("Quinta-feira", "Treino A"),
-    4: ("Sexta-feira", "Treino B"),
-    5: ("Sábado", "Descanso / Cardio"),
-    6: ("Domingo", "Descanso / Regenerativo")
+    0: "Segunda-feira",
+    1: "Terça-feira",
+    2: "Quarta-feira",
+    3: "Quinta-feira",
+    4: "Sexta-feira",
+    5: "Sábado",
+    6: "Domingo"
 }
 
 hoje_num = datetime.now().weekday()  # 0=Segunda, 6=Domingo
-dia_nome, treino_sugerido = dias_semana_pt[hoje_num]
+dia_nome = dias_semana_pt[hoje_num]
+
+proximo_treino, ultimo_treino = db.obter_proximo_treino_recomendado()
 
 st.title("🏋️‍♂️ GymTrack Pro 🧪")
 
-# Banner de Sugestão Automática do Dia
+# Banner Dinâmico Inteligente
 if hoje_num in [5, 6]:
-    st.info(f"📅 **Hoje é {dia_nome}!** Dia de {treino_sugerido}. Aproveita pra descansar ou fazer um aeróbico leve!")
+    st.info(f"📅 **Hoje é {dia_nome}!** Fim de semana sem treino na rotina. Aproveite para descansar! 🧘‍♂️")
 else:
-    st.success(f"🎯 **Hoje é {dia_nome}!** Seu treino recomendado de hoje é o **{treino_sugerido}**.")
+    if ultimo_treino:
+        st.success(f"🎯 **Hoje é {dia_nome}!** Seu último treino registrado foi o **{ultimo_treino}**.\n\nNa sequência **A ➔ B ➔ C**, hoje é dia de **{proximo_treino}**! 🔥")
+    else:
+        st.success(f"🚀 **Hoje é {dia_nome}!** Bora começar o projeto! Treino recomendado de hoje: **{proximo_treino}**.")
 
 aba_treino, aba_graficos, aba_historico, aba_config = st.tabs([
     "⚡ Treinar", 
@@ -51,9 +56,7 @@ with aba_treino:
     st.subheader("Ficha de Treino")
     
     opcoes_treino = ["Treino A", "Treino B", "Treino C", "Todos os Exercícios"]
-    
-    # Define o índice padrão baseado na sugestão do dia (se for fds, padroniza no Treino A)
-    index_padrao = opcoes_treino.index(treino_sugerido) if treino_sugerido in opcoes_treino else 0
+    index_padrao = opcoes_treino.index(proximo_treino) if proximo_treino in opcoes_treino else 0
     
     tipo_treino = st.selectbox(
         "Ficha Selecionada:", 
