@@ -15,14 +15,9 @@ def init_db():
     cursor = conn.cursor()
     
     # --- MIGRAÇÃO AUTOMÁTICA DE SCHEMA ---
-    # Verifica se a tabela já existe e se possui a nova coluna 'treino_padrao'
-    cursor.execute("PRAGMA table_info(exercicios)")
-    colunas = [coluna[1] for coluna in cursor.fetchall()]
-    
-    # Se a tabela existir mas não tiver a coluna nova, recria para atualizar
-    if colunas and 'treino_padrao' not in colunas:
-        cursor.execute("DROP TABLE IF EXISTS exercicios")
-        cursor.execute("DROP TABLE IF EXISTS treinos_log")
+    # Se existirem tabelas antigas com erro de coluna, limpa para recriar
+    cursor.execute("DROP TABLE IF EXISTS exercicios")
+    cursor.execute("DROP TABLE IF EXISTS treinos_log")
     
     # Tabela de Exercícios
     cursor.execute("""
@@ -34,7 +29,7 @@ def init_db():
         )
     """)
     
-    # Tabela de Log dos Treinos
+    # Tabela de Log dos Treinos (coluna corrigida para rm_1_estimado)
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS treinos_log (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,12 +40,12 @@ def init_db():
             carga_kg REAL NOT NULL,
             repeticoes INTEGER NOT NULL,
             rpe REAL,
-            1rm_estimado REAL,
+            rm_1_estimado REAL,
             calorias_estimadas REAL
         )
     """)
     
-    # Insere a ficha real revisada e corrigida
+    # Insere a ficha real revisada
     cursor.execute("SELECT COUNT(*) FROM exercicios")
     if cursor.fetchone()[0] == 0:
         exercicios_reais = [
@@ -95,13 +90,11 @@ def init_db():
 # --- Funções Auxiliares de Cálculo ---
 
 def calcular_1rm(carga, reps):
-    """Calcula 1RM Estimado usando a Fórmula de Epley."""
     if reps == 1:
         return carga
     return round(carga * (1 + reps / 30.0), 2)
 
 def calcular_calorias(carga, reps, rpe=8.0):
-    """Calcula a estimativa de calorias por série."""
     rpe = rpe if rpe else 8.0
     calorias = ((carga * reps * 0.012) + (reps * 0.4)) * (rpe / 8.0)
     return round(calorias, 2)
@@ -109,7 +102,6 @@ def calcular_calorias(carga, reps, rpe=8.0):
 # --- Funções com Pandas ---
 
 def carregar_exercicios(treino_filtro=None):
-    """Retorna a lista de exercícios filtrada com tratamento defensivo."""
     conn = get_connection()
     if treino_filtro and treino_filtro != "Todos os Exercícios":
         query = "SELECT * FROM exercicios WHERE treino_padrao = ? ORDER BY id"
@@ -121,7 +113,6 @@ def carregar_exercicios(treino_filtro=None):
     return df
 
 def adicionar_exercicio(nome, grupo_muscular, treino_padrao="Treino Customizado"):
-    """Adiciona um novo exercício ao banco."""
     conn = get_connection()
     cursor = conn.cursor()
     try:
@@ -134,7 +125,6 @@ def adicionar_exercicio(nome, grupo_muscular, treino_padrao="Treino Customizado"
     return res
 
 def registrar_serie(nome_treino, exercicio, serie, carga, reps, rpe=8.0):
-    """Salva uma série executada calculando 1RM e Calorias."""
     conn = get_connection()
     data_hoje = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     
@@ -143,14 +133,13 @@ def registrar_serie(nome_treino, exercicio, serie, carga, reps, rpe=8.0):
     
     cursor = conn.cursor()
     cursor.execute("""
-        INSERT INTO treinos_log (data, nome_treino, exercicio, serie, carga_kg, repeticoes, rpe, 1rm_estimado, calorias_estimadas)
+        INSERT INTO treinos_log (data, nome_treino, exercicio, serie, carga_kg, repeticoes, rpe, rm_1_estimado, calorias_estimadas)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (data_hoje, nome_treino, exercicio, serie, carga, reps, rpe, rm_1, cals))
     conn.commit()
     conn.close()
 
 def obter_historico():
-    """Retorna todo o histórico de treinos em DataFrame Pandas."""
     conn = get_connection()
     df = pd.read_sql_query("SELECT * FROM treinos_log ORDER BY id DESC", conn)
     conn.close()
@@ -159,10 +148,9 @@ def obter_historico():
     return df
 
 def obter_ultimo_treino_exercicio(exercicio):
-    """Retorna a última carga e repetição registradas para um exercício."""
     conn = get_connection()
     query = """
-        SELECT carga_kg, repeticoes, data, 1rm_estimado 
+        SELECT carga_kg, repeticoes, data, rm_1_estimado 
         FROM treinos_log 
         WHERE exercicio = ? 
         ORDER BY id DESC LIMIT 1

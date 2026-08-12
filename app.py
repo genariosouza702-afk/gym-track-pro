@@ -34,7 +34,6 @@ with aba_treino:
         ["Treino A", "Treino B", "Treino C", "Todos os Exercícios"]
     )
     
-    # Carrega os exercícios filtrados conforme a ficha escolhida
     filtro = tipo_treino if tipo_treino != "Todos os Exercícios" else None
     df_ex = db.carregar_exercicios(filtro)
     lista_exercicios = df_ex['nome'].tolist() if not df_ex.empty else []
@@ -46,7 +45,7 @@ with aba_treino:
         if not df_ultimo.empty:
             carga_ant = df_ultimo.iloc[0]['carga_kg']
             reps_ant = df_ultimo.iloc[0]['repeticoes']
-            rm_ant = df_ultimo.iloc[0]['1rm_estimado']
+            rm_ant = df_ultimo.iloc[0]['rm_1_estimado']
             st.info(f"💡 **Último registro:** {carga_ant} kg × {reps_ant} reps (1RM est: **{rm_ant} kg**)")
         else:
             st.caption("Primeira vez executando este exercício!")
@@ -61,7 +60,6 @@ with aba_treino:
             
         rpe = st.slider("Percepção de Esforço (RPE 1-10)", min_value=1.0, max_value=10.0, value=8.0, step=0.5)
 
-        # Cálculos prévios
         rm_preview = db.calcular_1rm(carga, reps)
         cal_preview = db.calcular_calorias(carga, reps, rpe)
         
@@ -73,7 +71,6 @@ with aba_treino:
 
     st.divider()
     
-    # Cronômetro de Descanso
     st.subheader("⏱️ Descanso Entre Séries")
     col_tempo1, col_tempo2 = st.columns(2)
     with col_tempo1:
@@ -90,14 +87,13 @@ with aba_treino:
             st.toast("Tempo esgotado!", icon="⏰")
 
 # ---------------------------------------------------------
-# ABA 2: MÉTRICAS, 1RM E CALORIAS
+# ABA 2: MÉTRICAS E 1RM
 # ---------------------------------------------------------
 with aba_graficos:
     st.subheader("Análise de Performance e Carga")
     df_hist = db.obter_historico()
     
     if not df_hist.empty:
-        # Métricas Gerais Rápidas
         total_vol = (df_hist['carga_kg'] * df_hist['repeticoes']).sum()
         total_cals = df_hist['calorias_estimadas'].sum()
         
@@ -111,11 +107,10 @@ with aba_graficos:
         
         df_ex_filtrado = df_hist[df_hist['exercicio'] == ex_grafico].copy()
         
-        # Gráfico de 1RM ao longo do tempo
         fig_1rm = px.line(
-            df_ex_filtrado, x='data', y='1rm_estimado', markers=True,
+            df_ex_filtrado, x='data', y='rm_1_estimado', markers=True,
             title=f"Evolução da Força (1RM Estimado) - {ex_grafico}",
-            labels={'data': 'Data', '1rm_estimado': '1RM Estimado (kg)'}
+            labels={'data': 'Data', 'rm_1_estimado': '1RM Estimado (kg)'}
         )
         st.plotly_chart(fig_1rm, use_container_width=True)
         
@@ -131,7 +126,7 @@ with aba_historico:
     
     if not df_hist.empty:
         st.dataframe(
-            df_hist[['data', 'nome_treino', 'exercicio', 'serie', 'carga_kg', 'repeticoes', '1rm_estimado', 'calorias_estimadas']],
+            df_hist[['data', 'nome_treino', 'exercicio', 'serie', 'carga_kg', 'repeticoes', 'rm_1_estimado', 'calorias_estimadas']],
             use_container_width=True,
             hide_index=True
         )
