@@ -1,11 +1,15 @@
+import os
 import sqlite3
 import pandas as pd
 from datetime import datetime
 
-DB_FILE = "gym.db"
+# Garante o caminho absoluto correto dentro do servidor Linux do Streamlit Cloud
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_FILE = os.path.join(BASE_DIR, "gym.db")
 
 def get_connection():
-    return sqlite3.connect(DB_FILE)
+    # check_same_thread=False evita travamentos de concorrência por causa das threads do Streamlit
+    return sqlite3.connect(DB_FILE, check_same_thread=False)
 
 def init_db():
     """Inicializa as tabelas no SQLite se não existirem."""
