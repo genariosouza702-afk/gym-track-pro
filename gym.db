@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+
+# Streamlit
+.streamlit/
+
+# Banco de dados SQLite local (cada dev/instância tem o seu)
+*.db
+*.sqlite3
+
+# VS Code / IDEs
+.vscode/
+.idea/
