@@ -13,9 +13,7 @@ def init_db():
     conn = get_connection()
     cursor = conn.cursor()
     
-    cursor.execute("DROP TABLE IF EXISTS exercicios")
-    cursor.execute("DROP TABLE IF EXISTS treinos_log")
-    
+    # Mantem as tabelas prontas sem apagar os dados toda hora
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS exercicios (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -149,9 +147,8 @@ def obter_ultimo_treino_exercicio(exercicio):
     conn.close()
     return df
 
-# --- NOVA FUNÇÃO PARA CALCULAR A SEQUÊNCIA DINÂMICA ---
 def obter_proximo_treino_recomendado():
-    """Retorna o próximo treino da sequência (A -> B -> C -> A) baseado no último registrado."""
+    """Calcula o treino correto: se o banco estiver vazio, usa a escala de Segunda a Sexta."""
     conn = get_connection()
     query = "SELECT nome_treino FROM treinos_log WHERE nome_treino IN ('Treino A', 'Treino B', 'Treino C') ORDER BY id DESC LIMIT 1"
     cursor = conn.cursor()
@@ -165,9 +162,21 @@ def obter_proximo_treino_recomendado():
         "Treino C": "Treino A"
     }
     
+    # 1. Se já existir registro no banco, pega o próximo da sequência
     if resultado:
         ultimo_treino = resultado[0]
         proximo_treino = sequencia.get(ultimo_treino, "Treino A")
         return proximo_treino, ultimo_treino
     
-    return "Treino A", None  # Caso seja o primeiro treino da história
+    # 2. Se o banco estiver vazio, usa o dia da semana como ponto de partida (Quarta = Treino C)
+    hoje_num = datetime.now().weekday()  # 0=Seg, 1=Ter, 2=Qua, 3=Qui, 4=Sex
+    escala_padrao = {
+        0: "Treino A",  # Segunda
+        1: "Treino B",  # Terça
+        2: "Treino C",  # Quarta (HOJE!)
+        3: "Treino A",  # Quinta
+        4: "Treino B",  # Sexta
+        5: "Treino A",  # Sábado
+        6: "Treino A"   # Domingo
+    }
+    return escala_padrao.get(hoje_num, "Treino C"), None
