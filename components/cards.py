@@ -1,26 +1,44 @@
 import streamlit as st
+import pandas as pd
+from datetime import datetime
 import database as db
 
 def render_card_exercicio(index, exercicio_nome, tipo_treino):
     """
     Renderiza um Card interativo para um exercício individual.
+    Muda visualmente para 'Concluído ✅' se já foi realizado hoje.
     """
-    # Consulta o último treino registrado para este exercício
     df_ultimo = db.obter_ultimo_treino_exercicio(exercicio_nome)
+    
+    hoje_str = datetime.now().strftime("%Y-%m-%d")
+    concluido_hoje = False
+    subtitulo = "✨ Novo Exercício / Sem histórico"
     
     if not df_ultimo.empty:
         carga_ant = df_ultimo.iloc[0]['carga_kg']
         reps_ant = df_ultimo.iloc[0]['repeticoes']
         rm_ant = df_ultimo.iloc[0]['rm_1_estimado']
-        subtitulo = f"💡 Último: {carga_ant} kg × {reps_ant} reps (1RM: {rm_ant} kg)"
+        
+        # Converte a data do banco para comparar com o dia de hoje
+        data_reg = pd.to_datetime(df_ultimo.iloc[0]['data']).strftime("%Y-%m-%d")
+        
+        if data_reg == hoje_str:
+            concluido_hoje = True
+            subtitulo = f"✅ FEITO HOJE! Última: {carga_ant} kg × {reps_ant} reps (1RM: {rm_ant} kg)"
+        else:
+            subtitulo = f"💡 Último registro ({data_reg}): {carga_ant} kg × {reps_ant} reps"
+
+    # Define o título visual do Card
+    if concluido_hoje:
+        titulo_card = f"✅ {exercicio_nome} (Concluído)"
     else:
-        subtitulo = "✨ Novo Exercício / Sem histórico"
+        titulo_card = f"🏋️‍♂️ {exercicio_nome}"
 
-    # Título do Card
-    titulo_card = f"🏋️‍♂️ {exercicio_nome}"
-
-    # Expander interativo para cada exercício
+    # Expander interativo
     with st.expander(f"{titulo_card}  \n*{subtitulo}*"):
+        if concluido_hoje:
+            st.success("🎯 **Exercício realizado hoje!** Caso queira registrar mais uma série extra, use os campos abaixo.")
+        
         st.caption(f"**Treino Vinculado:** {tipo_treino}")
         
         col1, col2, col3 = st.columns(3)
@@ -58,4 +76,6 @@ def render_card_exercicio(index, exercicio_nome, tipo_treino):
 
         if st.button(f"✅ Registrar Série {serie_num}", key=f"btn_{index}_{exercicio_nome}", use_container_width=True, type="primary"):
             db.registrar_serie(tipo_treino, exercicio_nome, serie_num, carga, reps, rpe)
-            st.toast(f"Série {serie_num} de {exercicio_nome} salva! (+{cal_preview} kcal)", icon="✅")
+            st.toast(f"Série {serie_num} de {exercicio_nome} salva!", icon="✅")
+            # Força o recarregamento imediato para a tela mudar o estado para 'Concluído' na hora!
+            st.rerun()
