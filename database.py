@@ -10,9 +10,19 @@ def get_connection():
     return sqlite3.connect(DB_FILE, check_same_thread=False)
 
 def init_db():
-    """Inicializa as tabelas no SQLite se não existirem."""
+    """Inicializa as tabelas no SQLite e faz migração de schema se necessário."""
     conn = get_connection()
     cursor = conn.cursor()
+    
+    # --- MIGRAÇÃO AUTOMÁTICA DE SCHEMA ---
+    # Verifica se a tabela já existe e se possui a nova coluna 'treino_padrao'
+    cursor.execute("PRAGMA table_info(exercicios)")
+    colunas = [coluna[1] for coluna in cursor.fetchall()]
+    
+    # Se a tabela existir mas não tiver a coluna nova, recria para atualizar
+    if colunas and 'treino_padrao' not in colunas:
+        cursor.execute("DROP TABLE IF EXISTS exercicios")
+        cursor.execute("DROP TABLE IF EXISTS treinos_log")
     
     # Tabela de Exercícios
     cursor.execute("""
@@ -40,41 +50,42 @@ def init_db():
         )
     """)
     
-    # Insere os exercícios reais do professor se a tabela estiver vazia
+    # Insere a ficha real revisada e corrigida
     cursor.execute("SELECT COUNT(*) FROM exercicios")
     if cursor.fetchone()[0] == 0:
         exercicios_reais = [
-            # Treino A
-            ("Esteira Aquecimento 6km/h (10')", "Cardio", "Treino A"),
-            ("Supino Reto", "Peito", "Treino A"),
-            ("Voador Maq", "Peito", "Treino A"),
+            # TREINO A
+            ("Esteira Aquecimento 6km/h (10 min)", "Cardio", "Treino A"),
+            ("Supino Reto com Barra", "Peito", "Treino A"),
+            ("Voador / Peck Deck Máquina", "Peito", "Treino A"),
             ("Cadeira Extensora", "Pernas", "Treino A"),
             ("Cadeira Abdutora", "Pernas", "Treino A"),
-            ("Tríceps Pronado Pulley", "Tríceps", "Treino A"),
-            ("Tríceps Testa Pulley", "Tríceps", "Treino A"),
-            ("Cadeira Solear / Panturrilha", "Pernas", "Treino A"),
-            ("Abdômen Remador", "Core", "Treino A"),
+            ("Tríceps Pronado no Pulley", "Tríceps", "Treino A"),
+            ("Tríceps Testa no Pulley", "Tríceps", "Treino A"),
+            ("Cadeira Sóleo (Panturrilha Sentado)", "Pernas", "Treino A"),
+            ("Extensão / Flexão Plantar do Pé", "Pernas", "Treino A"),
+            ("Abdominal Remador (3x20)", "Core", "Treino A"),
             
-            # Treino B
-            ("Puxada Aberta Pulley", "Costas", "Treino B"),
-            ("Remada Aberta Pulley", "Costas", "Treino B"),
+            # TREINO B
+            ("Puxada Aberta no Pulley", "Costas", "Treino B"),
+            ("Remada Aberta no Pulley", "Costas", "Treino B"),
             ("Mesa Flexora", "Pernas", "Treino B"),
             ("Cadeira Flexora", "Pernas", "Treino B"),
-            ("Bíceps Barra Reta", "Bíceps", "Treino B"),
+            ("Bíceps com Barra Reta", "Bíceps", "Treino B"),
             ("Bíceps Martelo Alternado", "Bíceps", "Treino B"),
-            ("Desenvolvimento Maq", "Ombros", "Treino B"),
-            ("Abdução de Ombro", "Ombros", "Treino B"),
-            ("Prancha Vertical (Isometria)", "Core", "Treino B"),
+            ("Desenvolvimento na Máquina", "Ombros", "Treino B"),
+            ("Abdução / Elevação Lateral de Ombros", "Ombros", "Treino B"),
+            ("Prancha Vertical Isometria (4x20s)", "Core", "Treino B"),
             
-            # Treino C
-            ("Leg 45°", "Pernas", "Treino C"),
+            # TREINO C
+            ("Leg Press 45°", "Pernas", "Treino C"),
             ("Hack Machine (Do Rei)", "Pernas", "Treino C"),
-            ("Graviton Aberta", "Costas", "Treino C"),
+            ("Graviton - Pegada Aberta", "Costas", "Treino C"),
             ("Rosca Scott", "Bíceps", "Treino C"),
             ("Agachamento Livre", "Pernas", "Treino C"),
             ("Supino Hammer Declinado", "Peito", "Treino C"),
-            ("Remada Row", "Costas", "Treino C"),
-            ("Abd Canivete Alternado", "Core", "Treino C")
+            ("Remada Baixa / Row", "Costas", "Treino C"),
+            ("Abdominal Canivete Alternado (3x20)", "Core", "Treino C")
         ]
         cursor.executemany("INSERT INTO exercicios (nome, grupo_muscular, treino_padrao) VALUES (?, ?, ?)", exercicios_reais)
     
@@ -92,16 +103,15 @@ def calcular_1rm(carga, reps):
 def calcular_calorias(carga, reps, rpe=8.0):
     """Calcula a estimativa de calorias por série."""
     rpe = rpe if rpe else 8.0
-    # Formula aproximada considerando trabalho mecânico + fadiga RPE
     calorias = ((carga * reps * 0.012) + (reps * 0.4)) * (rpe / 8.0)
     return round(calorias, 2)
 
 # --- Funções com Pandas ---
 
 def carregar_exercicios(treino_filtro=None):
-    """Retorna o cadastro de exercícios filtrado ou completo."""
+    """Retorna a lista de exercícios filtrada com tratamento defensivo."""
     conn = get_connection()
-    if treino_filtro:
+    if treino_filtro and treino_filtro != "Todos os Exercícios":
         query = "SELECT * FROM exercicios WHERE treino_padrao = ? ORDER BY id"
         df = pd.read_sql_query(query, conn, params=(treino_filtro,))
     else:
