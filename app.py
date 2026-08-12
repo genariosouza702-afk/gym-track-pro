@@ -28,9 +28,6 @@ with tab2:
     aba_graficos.render()
 
 with tab3:
-    aba_graficos.render() # Nota: vamos chamar a aba_historico.render() na tab3
-
-with tab3:
     aba_historico.render()
 
 with tab4:
