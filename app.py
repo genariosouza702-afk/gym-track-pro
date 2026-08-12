@@ -2,10 +2,11 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import time
+from datetime import datetime
 import database as db
 
 st.set_page_config(
-    page_title="GymTrack Pro - Ficha Real",
+    page_title="GymTrack Pro - Lab 🧪",
     page_icon="🏋️‍♂️",
     layout="centered",
     initial_sidebar_state="collapsed"
@@ -14,7 +15,27 @@ st.set_page_config(
 # Inicializa o banco de dados
 db.init_db()
 
-st.title("🏋️‍♂️ GymTrack Pro")
+# --- LÓGICA DO TREINO DO DIA (SEGUNDA A SEXTA) ---
+dias_semana_pt = {
+    0: ("Segunda-feira", "Treino A"),
+    1: ("Terça-feira", "Treino B"),
+    2: ("Quarta-feira", "Treino C"),
+    3: ("Quinta-feira", "Treino A"),
+    4: ("Sexta-feira", "Treino B"),
+    5: ("Sábado", "Descanso / Cardio"),
+    6: ("Domingo", "Descanso / Regenerativo")
+}
+
+hoje_num = datetime.now().weekday()  # 0=Segunda, 6=Domingo
+dia_nome, treino_sugerido = dias_semana_pt[hoje_num]
+
+st.title("🏋️‍♂️ GymTrack Pro 🧪")
+
+# Banner de Sugestão Automática do Dia
+if hoje_num in [5, 6]:
+    st.info(f"📅 **Hoje é {dia_nome}!** Dia de {treino_sugerido}. Aproveita pra descansar ou fazer um aeróbico leve!")
+else:
+    st.success(f"🎯 **Hoje é {dia_nome}!** Seu treino recomendado de hoje é o **{treino_sugerido}**.")
 
 aba_treino, aba_graficos, aba_historico, aba_config = st.tabs([
     "⚡ Treinar", 
@@ -27,11 +48,17 @@ aba_treino, aba_graficos, aba_historico, aba_config = st.tabs([
 # ABA 1: REGISTRO DE TREINO
 # ---------------------------------------------------------
 with aba_treino:
-    st.subheader("Ficha de Treino Oficial")
+    st.subheader("Ficha de Treino")
+    
+    opcoes_treino = ["Treino A", "Treino B", "Treino C", "Todos os Exercícios"]
+    
+    # Define o índice padrão baseado na sugestão do dia (se for fds, padroniza no Treino A)
+    index_padrao = opcoes_treino.index(treino_sugerido) if treino_sugerido in opcoes_treino else 0
     
     tipo_treino = st.selectbox(
-        "Escolha a Ficha de Hoje:", 
-        ["Treino A", "Treino B", "Treino C", "Todos os Exercícios"]
+        "Ficha Selecionada:", 
+        opcoes_treino,
+        index=index_padrao
     )
     
     filtro = tipo_treino if tipo_treino != "Todos os Exercícios" else None
