@@ -1,5 +1,6 @@
 import streamlit as st
 import database as db
+from components.styles import aplicar_estilo_abas_pasta
 from views import aba_treinar, aba_graficos, aba_historico, aba_config
 
 st.set_page_config(
@@ -11,6 +12,9 @@ st.set_page_config(
 
 # Inicializa o banco de dados
 db.init_db()
+
+# Aplica o visual de Pastas estilo Google nas Abas 🔥
+aplicar_estilo_abas_pasta()
 
 st.title("🏋️‍♂️ GymTrack Pro 🧪")
 
