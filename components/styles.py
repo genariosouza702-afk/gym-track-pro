@@ -3,48 +3,51 @@ import streamlit as st
 def aplicar_estilo_abas_pasta():
     """
     Injeta CSS customizado para transformar as abas padrão do Streamlit
-    em um visual de 'Pastas do Google' (Material Design Tabs).
+    em um visual moderno de 'Pastas do Google' (Material Design Tabs).
     """
     css = """
     <style>
-    /* Estilização do Container das Abas */
-    div[data-baseweb="tab-list"] {
-        gap: 8px;
-        background-color: #1e1e24;
-        padding: 8px 12px;
-        border-radius: 12px;
-        border: 1px solid #2d2d38;
-        margin-bottom: 20px;
+    /* 1. Container que envolve todas as abas (A "Barra de Pastas") */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 10px !important;
+        background-color: #1e1e24 !important;
+        padding: 8px !important;
+        border-radius: 12px !important;
+        border: 1px solid #2d2d38 !important;
+        margin-bottom: 25px !important;
     }
 
-    /* Estilo de cada Aba (Estado Normal) */
-    button[data-baseweb="tab"] {
-        height: 42px;
+    /* 2. Estilo de cada 'Aba/Pasta' inativa */
+    .stTabs [data-baseweb="tab"] {
+        height: 44px !important;
+        background-color: #262630 !important;
         border-radius: 8px !important;
-        background-color: transparent;
         color: #a0a0b0 !important;
-        border: none !important;
-        font-weight: 600;
-        transition: all 0.2s ease-in-out;
-        padding: 0px 16px !important;
+        border: 1px solid #343442 !important;
+        padding: 0px 18px !important;
+        font-weight: 600 !important;
+        transition: all 0.2s ease-in-out !important;
     }
 
-    /* Efeito Hover (ao passar o mouse / tocar no celular) */
-    button[data-baseweb="tab"]:hover {
-        background-color: #2b2b36 !important;
+    /* 3. Efeito ao passar o mouse / tocar */
+    .stTabs [data-baseweb="tab"]:hover {
+        background-color: #323240 !important;
         color: #ffffff !important;
+        border-color: #ff4b4b !important;
     }
 
-    /* Estilo da Aba ATIVA (A 'pasta' selecionada) */
-    button[data-baseweb="tab"][aria-selected="true"] {
-        background-color: #ff4b4b !important; /* Cor de destaque (Primary) */
+    /* 4. Estilo da Aba ATIVA (A pasta selecionada) */
+    .stTabs [aria-selected="true"] {
+        background-color: #ff4b4b !important;
         color: #ffffff !important;
-        box-shadow: 0px 4px 12px rgba(255, 75, 75, 0.3);
+        border-color: #ff4b4b !important;
+        box-shadow: 0px 4px 14px rgba(255, 75, 75, 0.4) !important;
     }
 
-    /* Oculta a linha vermelha padrão do Streamlit embaixo das abas */
-    div[data-baseweb="tab-border"] {
-        display: none;
+    /* 5. Remove a linha vermelha fina padrão do Streamlit */
+    .stTabs [data-baseweb="tab-highlight-title"],
+    .stTabs [data-baseweb="tab-border"] {
+        display: none !important;
     }
     </style>
     """
