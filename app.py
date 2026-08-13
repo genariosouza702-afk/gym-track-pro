@@ -4,7 +4,7 @@ from components.styles import aplicar_estilo_abas_pasta
 from views import aba_treinar, aba_graficos, aba_historico, aba_config
 
 st.set_page_config(
-    page_title="GymTrack Pro - Lab 🧪",
+    page_title="GymTrack Pro",
     page_icon="🏋️‍♂️",
     layout="centered",
     initial_sidebar_state="collapsed"
@@ -16,7 +16,7 @@ db.init_db()
 # Aplica o visual de Pastas estilo Google nas Abas 🔥
 aplicar_estilo_abas_pasta()
 
-st.title("🏋️‍♂️ GymTrack Pro 🧪")
+st.title("🏋️‍♂️ GymTrack Pro")
 
 tab1, tab2, tab3, tab4 = st.tabs([
     "⚡ Treinar", 
